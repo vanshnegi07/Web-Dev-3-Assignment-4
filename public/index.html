@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecureConnect — Web Dev III Lab 4</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">SC</span>
+        <div>
+          <h1>SecureConnect</h1>
+          <p class="subtitle">Web Dev III · Lab 4 · JWT Auth, RBAC, Notes API, Socket.IO &amp; EventEmitter</p>
+        </div>
+      </div>
+      <div class="session-bar">
+        <span id="socketBadge" class="badge badge-muted">Socket: Offline</span>
+        <span id="userBadge" class="badge badge-muted">Guest</span>
+        <button id="logoutBtn" class="btn btn-outline hidden" type="button">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Auth View -->
+    <section id="authView" class="auth-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2 id="authTitle">Sign In to SecureConnect</h2>
+          <p>Stateless JWT sessions via <code>httpOnly</code> cookies &amp; Bearer tokens, backed by <code>bcrypt</code>.</p>
+        </div>
+
+        <div class="tabs">
+          <button id="tabLogin" class="tab active" type="button">Login</button>
+          <button id="tabSignup" class="tab" type="button">Sign Up</button>
+        </div>
+
+        <form id="loginForm" class="stack">
+          <label>
+            Email
+            <input id="loginEmail" type="email" placeholder="aditi@secureconnect.edu" required />
+          </label>
+          <label>
+            Password
+            <input id="loginPassword" type="password" placeholder="••••••••" required />
+          </label>
+          <button class="btn btn-primary" type="submit">Log In</button>
+        </form>
+
+        <form id="signupForm" class="stack hidden">
+          <label>
+            Username
+            <input id="signupUsername" type="text" placeholder="victor" required minlength="2" />
+          </label>
+          <label>
+            Email
+            <input id="signupEmail" type="email" placeholder="victor@example.com" required />
+          </label>
+          <label>
+            Password (min 6 chars)
+            <input id="signupPassword" type="password" placeholder="123456" required minlength="6" />
+          </label>
+          <button class="btn btn-primary" type="submit">Create Account</button>
+        </form>
+
+        <div id="authFeedback" class="feedback hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Quick Demo Accounts</h2>
+          <p>Pre-seeded users with <code>bcrypt</code> hashes for testing RBAC and real-time chat.</p>
+        </div>
+        <div class="demo-list">
+          <button class="demo-btn" data-email="admin@secureconnect.edu" data-pass="Admin@123" type="button">
+            <div>
+              <strong>Admin</strong>
+              <span class="mono">admin@secureconnect.edu</span>
+            </div>
+            <span class="badge badge-amber">admin</span>
+          </button>
+          <button class="demo-btn" data-email="aditi@secureconnect.edu" data-pass="Password@123" type="button">
+            <div>
+              <strong>Aditi</strong>
+              <span class="mono">aditi@secureconnect.edu</span>
+            </div>
+            <span class="badge badge-teal">user</span>
+          </button>
+          <button class="demo-btn" data-email="rohan@secureconnect.edu" data-pass="Password@123" type="button">
+            <div>
+              <strong>Rohan</strong>
+              <span class="mono">rohan@secureconnect.edu</span>
+            </div>
+            <span class="badge badge-teal">user</span>
+          </button>
+        </div>
+
+        <div class="info-box">
+          <h3>Allowed Stack &amp; Security Guarantees</h3>
+          <ul>
+            <li><strong>Libraries:</strong> Node.js, Express, jsonwebtoken, bcrypt, dotenv, Socket.IO</li>
+            <li><strong>Auth:</strong> Protected routes return <code>403 No token provided</code> without JWT</li>
+            <li><strong>RBAC:</strong> Admin endpoints verify <code>req.user.role === 'admin'</code></li>
+            <li><strong>Events:</strong> <code>EventEmitter</code> logs lifecycle events to SQLite &amp; Socket.IO</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workspace View -->
+    <section id="workspaceView" class="hidden">
+      <div class="workspace-grid">
+        <!-- Left Column: Notes CRUD -->
+        <div class="card">
+          <div class="card-header row-between">
+            <div>
+              <h2>Personal Notes API</h2>
+              <p>Protected CRUD operations scoped to authenticated owner.</p>
+            </div>
+            <span id="notesCountBadge" class="badge badge-teal">0 notes</span>
+          </div>
+
+          <form id="noteForm" class="stack note-form">
+            <input type="hidden" id="editingNoteId" />
+            <label>
+              Title
+              <input id="noteTitle" type="text" placeholder="My First Note" required />
+            </label>
+            <label>
+              Content
+              <textarea id="noteContent" rows="3" placeholder="This is my first note of Web Dev III" required></textarea>
+            </label>
+            <div class="row-gap">
+              <button id="saveNoteBtn" class="btn btn-primary" type="submit">Create Note</button>
+              <button id="cancelEditBtn" class="btn btn-outline hidden" type="button">Cancel Edit</button>
+            </div>
+          </form>
+
+          <div id="notesList" class="notes-list"></div>
+        </div>
+
+        <!-- Right Column: Socket.IO Real-Time Chat -->
+        <div class="card chat-card">
+          <div class="card-header row-between">
+            <div>
+              <h2>Real-Time Room Chat</h2>
+              <p>Socket.IO authenticated via JWT handshake.</p>
+            </div>
+            <div class="room-picker">
+              <select id="roomSelect">
+                <option value="general">#general</option>
+                <option value="web-dev-3">#web-dev-3</option>
+                <option value="lab-help">#lab-help</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="chatMessages" class="chat-feed"></div>
+          <div id="typingStatus" class="typing-line"></div>
+
+          <form id="chatForm" class="chat-input-row">
+            <input id="chatInput" type="text" placeholder="Send a message to #general..." autocomplete="off" required />
+            <button class="btn btn-primary" type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Bottom Row: RBAC & EventEmitter Live Stream -->
+      <div class="workspace-grid bottom-grid">
+        <div class="card">
+          <div class="card-header row-between">
+            <div>
+              <h2>Protected RBAC Check</h2>
+              <p>Verify server-side role guards on <code>/api/protected/*</code>.</p>
+            </div>
+            <div class="row-gap">
+              <button id="checkProfileBtn" class="btn btn-outline" type="button">GET /profile</button>
+              <button id="checkAdminBtn" class="btn btn-outline" type="button">GET /admin</button>
+            </div>
+          </div>
+          <pre id="rbacOutput" class="code-panel">Click a protected route button to inspect live JSON response.</pre>
+        </div>
+
+        <div class="card">
+          <div class="card-header row-between">
+            <div>
+              <h2>EventEmitter Activity Feed</h2>
+              <p>Real-time domain events emitted by Node.js <code>EventEmitter</code>.</p>
+            </div>
+            <span class="badge badge-amber">Live Bus</span>
+          </div>
+          <div id="activityFeed" class="activity-feed"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
