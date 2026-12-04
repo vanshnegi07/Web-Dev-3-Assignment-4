@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+*.local
+
+# Database & runtime files
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# OS & editor
+.DS_Store
+*.log
